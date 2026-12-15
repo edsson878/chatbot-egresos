@@ -1,0 +1,19 @@
+# Secretos
+.env
+*.env
+!.env.example
+
+# Datos (2.6 millones de filas; se descargan de la DGIS)
+datos/
+*.csv
+!api/lookups/*.csv
+
+# Python / editor
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.ipynb_checkpoints/
+
+# Resultados de pruebas generados
+resultados_pruebas_api.*

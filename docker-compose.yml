@@ -1,0 +1,57 @@
+# Tarea 13 - Chatbot de egresos hospitalarios (Telegram)
+# Va en la raíz del repositorio (junto a api/, bot/ y cargar_mongo.py).
+# Antes: crear el archivo .env (copiar .env.example) con el token de Telegram.
+# Requiere la red y el volumen externos (ver README): cinvestav-net y mongo_data.
+
+services:
+  mongo:
+    image: mongo:latest
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      ANIO_DEFAULT: "2024"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongo
+
+  bot:
+    build: ./bot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      API_URL: http://api:8000
+      ANIO_DEFAULT: "2024"
+    depends_on:
+      - api
+
+  # Carga de datos (solo cuando haga falta): docker compose --profile carga run --rm cargar
+  cargar:
+    profiles: ["carga"]
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - ./cargar_mongo.py:/app/cargar_mongo.py:ro
+      - ./datos:/datos:ro
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      RUTA_CSV: /datos/Egresos_SECRETARIA_original_2024.csv
+      ANIO: "2024"
+    command: sh -c "pip install -q pandas pymongo && python cargar_mongo.py"
+    depends_on:
+      - mongo
+
+volumes:
+  mongo_data:
+    external: true
+
+networks:
+  default:
+    name: cinvestav-net
+    external: true
