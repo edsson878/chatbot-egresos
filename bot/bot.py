@@ -37,11 +37,11 @@ async def api_get(ruta, params=None):
         async with httpx.AsyncClient(timeout=120) as c:
             r = await c.get(API_URL + ruta, params=params)
     except httpx.HTTPError:
-        raise ErrorConsulta("No pude conectarme con la API. Intenta de nuevo en un momento.")
+        raise ErrorConsulta("No pude conectarme con la API. Intente de nuevo en un momento.")
     if r.status_code == 400:
         raise ErrorConsulta("Filtro no válido: " + str(r.json().get("detail")))
     if r.status_code != 200:
-        raise ErrorConsulta("La consulta falló. Intenta de nuevo.")
+        raise ErrorConsulta("La consulta falló. Intente de nuevo.")
     return r.json()
 
 
@@ -83,7 +83,7 @@ async def mostrar(update, texto, filas):
 
 async def menu_principal(update, ctx):
     filas = [[Btn(t, f"q:{k}")] for k, (t, _) in fmt.PREGUNTAS.items()]
-    await mostrar(update, "<b>¿Qué quieres saber?</b>\nEgresos hospitalarios de la Secretaría de Salud, "
+    await mostrar(update, "<b>¿Qué desea consultar?</b>\nEgresos hospitalarios de la Secretaría de Salud, "
                           f"año {ANIO}.", filas)
 
 
@@ -91,21 +91,21 @@ async def panel(update, ctx):
     ud = estado(ctx)
     q = ud["q"]
     filas = []
-    fila1 = [Btn("📍 Entidad", "m:ent")]
+    fila1 = [Btn("Entidad", "m:ent")]
     if ud["f"].get("entidad"):
-        fila1.append(Btn("🏘 Municipio", "m:mun"))
+        fila1.append(Btn("Municipio", "m:mun"))
     filas.append(fila1)
     fila2 = []
     if q != "mes":
-        fila2.append(Btn("📅 Mes", "m:mes"))
+        fila2.append(Btn("Mes", "m:mes"))
     if q != "sexoedad":
-        fila2 += [Btn("👤 Sexo", "m:sexo"), Btn("🎂 Edad", "m:edad")]
+        fila2 += [Btn("Sexo", "m:sexo"), Btn("Edad", "m:edad")]
     if fila2:
         filas.append(fila2)
-    filas.append([Btn("✅ Consultar", "go")])
-    filas.append([Btn("🧹 Limpiar filtros", "clr"), Btn("⬅️ Otra pregunta", "menu")])
+    filas.append([Btn("Consultar", "go")])
+    filas.append([Btn("Limpiar filtros", "clr"), Btn("Otra pregunta", "menu")])
     texto = (f"<b>{fmt.esc(fmt.PREGUNTAS[q][0])}</b> · {ANIO}\n"
-             f"Filtros: {descripcion(ud)}\n\nElige filtros (opcional) y pulsa <b>Consultar</b>.")
+             f"Filtros: {descripcion(ud)}\n\nElija los filtros (opcional) y pulse <b>Consultar</b>.")
     await mostrar(update, texto, filas)
 
 
@@ -116,27 +116,27 @@ async def submenu_entidad(update, ctx, pagina):
     filas = [[Btn(e["nombre"], f"s:ent:{e['codigo']}") for e in trozo[i:i + 2]] for i in range(0, len(trozo), 2)]
     nav = []
     if pagina > 0:
-        nav.append(Btn("◀️", f"e:{pagina - 1}"))
+        nav.append(Btn("Anterior", f"e:{pagina - 1}"))
     if ini + POR_PAGINA < len(ents):
-        nav.append(Btn("▶️", f"e:{pagina + 1}"))
+        nav.append(Btn("Siguiente", f"e:{pagina + 1}"))
     if nav:
         filas.append(nav)
-    filas.append([Btn("🇲🇽 Todo el país", "s:ent:-"), Btn("↩️ Volver", "panel")])
-    await mostrar(update, "<b>Elige la entidad de residencia</b>", filas)
+    filas.append([Btn("Todo el país", "s:ent:-"), Btn("Volver", "panel")])
+    await mostrar(update, "<b>Elija la entidad de residencia</b>", filas)
 
 
 async def submenu_simple(update, ctx, campo):
     if campo == "mes":
         filas = [[Btn(fmt.MESES_CORTO[i], f"s:mes:{i + 1}") for i in range(r, r + 4)] for r in range(0, 12, 4)]
-        titulo = "Elige el mes"
+        titulo = "Elija el mes"
     elif campo == "sexo":
         filas = [[Btn("Hombres", "s:sexo:1"), Btn("Mujeres", "s:sexo:2")]]
-        titulo = "Elige el sexo"
+        titulo = "Elija el sexo"
     else:
         grupos = await catalogo("edad", "/catalogos/grupos-edad")
         filas = [[Btn(g, f"s:edad:{i}") for i, g in enumerate(grupos[r:r + 3], r)] for r in range(0, len(grupos), 3)]
-        titulo = "Elige el grupo de edad (años)"
-    filas.append([Btn("Todos", f"s:{campo}:-"), Btn("↩️ Volver", "panel")])
+        titulo = "Elija el grupo de edad (años)"
+    filas.append([Btn("Todos", f"s:{campo}:-"), Btn("Volver", "panel")])
     await mostrar(update, f"<b>{titulo}</b>", filas)
 
 
@@ -145,7 +145,7 @@ async def consultar(update, ctx):
     ud = estado(ctx)
     q = ud["q"]
     if update.callback_query:
-        await update.callback_query.edit_message_text("⏳ Consultando...")
+        await update.callback_query.edit_message_text("Consultando...")
     params = {"anio": ANIO, **ud["f"]}
     if q == "derhab":
         params["nivel"] = ud["nivel"]
@@ -153,12 +153,12 @@ async def consultar(update, ctx):
         data = await api_get(fmt.PREGUNTAS[q][1], params)
         texto = fmt.formatear(q, data, descripcion(ud), ANIO)
     except ErrorConsulta as e:
-        texto = f"⚠️ {fmt.esc(e)}"
+        texto = f"Aviso: {fmt.esc(e)}"
     filas = []
     if q == "derhab":
         otro = "institucion" if ud["nivel"] == "agrupacion" else "agrupacion"
         filas.append([Btn("Ver por institución" if otro == "institucion" else "Ver por agrupación", f"nivel:{otro}")])
-    filas.append([Btn("🔧 Cambiar filtros", "panel"), Btn("📋 Otra pregunta", "menu")])
+    filas.append([Btn("Cambiar filtros", "panel"), Btn("Otra pregunta", "menu")])
     await mostrar(update, texto, filas)
 
 
@@ -166,9 +166,7 @@ async def consultar(update, ctx):
 async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     estado(ctx)
     await update.message.reply_text(
-        "Hola. Consulto egresos hospitalarios de la Secretaría de Salud con lenguaje sencillo. "
-        "Los datos son de personas <b>residentes</b> en cada lugar y los conteos muy pequeños "
-        "se muestran como «menos de 5».", parse_mode=ParseMode.HTML)
+        f"Hola, está consultando los egresos hospitalarios de la Secretaría de Salud (año {ANIO}).")
     await menu_principal(update, ctx)
 
 
@@ -179,7 +177,9 @@ async def cmd_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_ayuda(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "Usa /menu para elegir una pregunta, ajustar filtros (entidad, municipio, mes, sexo, edad) y consultar. "
+        "Use /menu para elegir una pregunta, ajustar los filtros (entidad, municipio, mes, sexo, edad) y consultar.\n"
+        "Los datos corresponden a egresos de personas residentes en cada entidad o municipio. "
+        "Los conteos de 1 a 4 se muestran como «menos de 5».\n"
         "Fuente: DGIS, Secretaría de Salud.")
 
 
@@ -214,8 +214,8 @@ async def on_boton(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await submenu_entidad(update, ctx, int(d[2:]))
         elif d == "m:mun":
             ud["esperando"] = "mun"
-            await mostrar(update, "Escribe parte del nombre del municipio (por ejemplo: <i>cuerna</i>).",
-                          [[Btn("↩️ Volver", "panel")]])
+            await mostrar(update, "Escriba parte del nombre del municipio (por ejemplo: <i>cuerna</i>).",
+                          [[Btn("Volver", "panel")]])
         elif d.startswith("m:"):
             await submenu_simple(update, ctx, d[2:])
         elif d.startswith("s:"):
@@ -229,7 +229,7 @@ async def on_boton(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             ud["esperando"] = None
             await panel(update, ctx)
     except ErrorConsulta as e:
-        await mostrar(update, f"⚠️ {fmt.esc(e)}", [[Btn("📋 Menú", "menu")]])
+        await mostrar(update, f"Aviso: {fmt.esc(e)}", [[Btn("Menú", "menu")]])
 
 
 async def aplicar(ud, campo, valor):
@@ -262,18 +262,18 @@ async def on_texto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         try:
             lista = await catalogo("mun", "/catalogos/municipios", {"entidad": ud["f"]["entidad"]})
         except ErrorConsulta as e:
-            await update.message.reply_text(f"⚠️ {e}")
+            await update.message.reply_text(f"Aviso: {e}")
             return
         buscado = fmt.normalizar(update.message.text.strip())
         hallados = [m for m in lista if buscado in fmt.normalizar(m["nombre"])][:8]
         if not hallados:
-            await update.message.reply_text("No encontré ese municipio. Prueba con otra parte del nombre.")
+            await update.message.reply_text("No encontré ese municipio. Pruebe con otra parte del nombre.")
             return
         ud["mun_opciones"] = {m["clave"]: m["nombre"] for m in hallados}
-        filas = [[Btn(m["nombre"], f"mun:{m['clave']}")] for m in hallados] + [[Btn("↩️ Volver", "panel")]]
-        await update.message.reply_text("¿Cuál de estos?", reply_markup=Markup(filas))
+        filas = [[Btn(m["nombre"], f"mun:{m['clave']}")] for m in hallados] + [[Btn("Volver", "panel")]]
+        await update.message.reply_text("¿Cuál de estos municipios?", reply_markup=Markup(filas))
     else:
-        await update.message.reply_text("Usa /menu para consultar.")
+        await update.message.reply_text("Use /menu para consultar.")
 
 
 async def on_error(update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -281,7 +281,11 @@ async def on_error(update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 def main():
-    app = Application.builder().token(TOKEN).build()
+    app = (Application.builder().token(TOKEN)
+           .connect_timeout(30).read_timeout(30).write_timeout(30).pool_timeout(30)
+           .get_updates_connect_timeout(30).get_updates_read_timeout(30)
+           .get_updates_write_timeout(30).get_updates_pool_timeout(30)
+           .build())
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("menu", cmd_menu))
     app.add_handler(CommandHandler("ayuda", cmd_ayuda))

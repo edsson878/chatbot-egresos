@@ -1,5 +1,8 @@
 """API de egresos hospitalarios (Secretaría de Salud) - consulta sobre MongoDB."""
+import json
 import os
+import threading
+import time
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query
@@ -24,12 +27,35 @@ def filtro(anio, mes, entidad, municipio, sexo, grupo_edad, derhab, agrupacion, 
         raise HTTPException(status_code=400, detail=str(e))
 
 
+# Caché en memoria: los datos de un año no cambian, así que una consulta repetida se responde al instante.
+# Se vacía al reiniciar la API (hacerlo si se vuelve a cargar la base).
+CACHE_MAX = 512
+CACHE_TTL = 3600          # segundos
+_cache = {}
+_cache_lock = threading.Lock()
+
+
+def con_cache(clave, calcular):
+    k = json.dumps(clave, sort_keys=True, default=str)
+    ahora = time.time()
+    with _cache_lock:
+        hit = _cache.get(k)
+        if hit and ahora - hit[0] < CACHE_TTL:
+            return hit[1]
+    valor = calcular()
+    with _cache_lock:
+        if len(_cache) >= CACHE_MAX:
+            _cache.pop(next(iter(_cache)))
+        _cache[k] = (ahora, valor)
+    return valor
+
+
 def agrupar(f, campo_o_expr, orden=None, limite=None):
     etapas = [{"$match": f}, {"$group": {"_id": campo_o_expr, "n": {"$sum": 1}}}]
     etapas.append({"$sort": orden or {"_id": 1}})
     if limite:
         etapas.append({"$limit": limite})
-    return list(col.aggregate(etapas, maxTimeMS=MAX_MS))
+    return con_cache(["agrupar", etapas], lambda: list(col.aggregate(etapas, maxTimeMS=MAX_MS)))
 
 
 # Parámetros de filtro comunes (todos opcionales)
@@ -88,7 +114,7 @@ def c_motivos():
 @app.get("/egresos/total")
 def total(p=Depends(F)):
     f, usados = p
-    n = col.count_documents(f, maxTimeMS=MAX_MS)
+    n = con_cache(["total", f], lambda: col.count_documents(f, maxTimeMS=MAX_MS))
     return {"filtros": usados, "total": cat.conteo(n), "nota": NOTA}
 
 

@@ -12,6 +12,7 @@ Esta guía recorre el bot paso a paso y dice qué debe verse en cada caso. Sirve
 - **Pasos:** lo que se hace en el chat, con los botones o escribiendo el texto indicado.
 - **Debe verse:** el resultado correcto. Las cifras son las de la base completa 2024 y se verificaron directamente en MongoDB.
 - Las cifras entre 1 y 4 nunca se muestran: el bot las reemplaza por «menos de 5».
+- El bot usa botones sin emojis y trato de usted.
 - Los casos B6, B7 y B8 no traen una cifra fija. Se comprueban contra la API con los comandos de la sección B (se corren en una terminal con la API encendida).
 
 ---
@@ -19,10 +20,10 @@ Esta guía recorre el bot paso a paso y dice qué debe verse en cada caso. Sirve
 ## A. Arranque y navegación
 | ID | Pasos | Debe verse |
 |---|---|---|
-| A1 | Escribir `/start` | Saludo (datos de personas residentes y conteos «menos de 5») y después el menú con 5 botones |
+| A1 | Escribir `/start` | Saludo («Hola, está consultando los egresos hospitalarios de la Secretaría de Salud (año 2024).») y después el menú con 5 botones |
 | A2 | Escribir `/menu` | Solo el menú de 5 preguntas |
-| A3 | Escribir `/ayuda` | Texto de ayuda con la fuente |
-| A4 | Escribir `hola` | «Usa /menu para consultar.» |
+| A3 | Escribir `/ayuda` | Texto de ayuda que explica los filtros, indica que son egresos de personas residentes y que los conteos de 1 a 4 se muestran como «menos de 5», con la fuente |
+| A4 | Escribir `hola` | «Use /menu para consultar.» |
 | A5 | Elegir «Total de egresos» | Panel con Entidad, Mes, Sexo, Edad, Consultar, Limpiar filtros y Otra pregunta. **No** aparece Municipio; aparece solo después de elegir una entidad |
 | A6 | Elegir «Egresos por mes» | El panel **no** tiene el botón Mes (los 12 meses ya vienen en la respuesta) |
 | A7 | Elegir «Egresos por sexo y edad» | El panel **no** tiene los botones Sexo ni Edad (ya vienen en la tabla) |
@@ -32,13 +33,13 @@ Esta guía recorre el bot paso a paso y dice qué debe verse en cada caso. Sirve
 |---|---|---|
 | B1 | Total → Consultar, sin filtros | 2,649,236, con «todo el país» |
 | B2 | Entidad → Morelos → Consultar | 42,863 |
-| B3 | Entidad → pulsar la flecha derecha hasta la última página → Zacatecas → Consultar | 39,429 |
+| B3 | Entidad → pulsar «Siguiente» hasta la última página → Zacatecas → Consultar | 39,429 |
 | B4 | Sexo → Mujeres → Consultar | 1,734,178 |
 | B5 | Sexo → Hombres → Consultar | 913,909 |
 | B6 | Morelos + Mujeres + Mes marzo → Consultar | Un total que coincide con el comando B6 de abajo |
 | B7 | Edad → 65 y más → Consultar | Un total que coincide con el comando B7 de abajo |
 | B8 | Morelos → Municipio → escribir `cuerna` → elegir Cuernavaca → Consultar | Un total que coincide con el comando B8 de abajo; el encabezado dice «Cuernavaca, Morelos» |
-| B9 | Morelos → Municipio → escribir `zzzz` | «No encontré ese municipio…» |
+| B9 | Morelos → Municipio → escribir `zzzz` | «No encontré ese municipio. Pruebe con otra parte del nombre.» |
 | B10 | Con un municipio elegido, cambiar la entidad | El municipio se borra de los filtros |
 | B11 | Pulsar «Limpiar filtros» | Filtros: «todo el país» |
 | B12 | San Luis Potosí → Municipio → escribir `aquismon` | Encuentra Aquismón (la búsqueda ignora los acentos) |
@@ -82,10 +83,10 @@ curl -s "http://localhost:8000/egresos/total?anio=2024&entidad=17&municipio=1700
 ## G. Robustez
 | ID | Pasos | Debe verse |
 |---|---|---|
-| G1 | Detener la API (Ctrl+C en la terminal de `uvicorn`) → Consultar → volver a encender la API → Consultar | Con la API apagada: «No pude conectarme con la API…». Al reiniciarla, la consulta funciona sin reiniciar el bot |
+| G1 | Detener la API (Ctrl+C en la terminal de `uvicorn`) → Consultar → volver a encender la API → Consultar | Con la API apagada: «Aviso: No pude conectarme con la API…». Al reiniciarla, la consulta funciona sin reiniciar el bot |
 | G2 | Dos personas usan el bot a la vez con filtros distintos | Cada una ve solo sus propios filtros |
 | G3 | Reiniciar el bot y pulsar un botón de un mensaje viejo | El bot no se cae; responde con un mensaje o con el menú |
-| G4 | Consultar «Diagnósticos» a nivel nacional | Responde en pocos segundos |
+| G4 | Consultar «Diagnósticos» a nivel nacional, y repetir la misma consulta | La primera responde en pocos segundos; la repetida responde casi al instante (caché de la API) |
 | G5 | Ver las tablas en el celular y en el escritorio | Columnas alineadas, sin cortes |
 
 ## Pruebas automáticas de la API
