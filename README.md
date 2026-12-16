@@ -1,4 +1,4 @@
-# Tarea 13 – Chatbot conversacional para consulta de egresos hospitalarios
+# Chatbot conversacional para consulta de egresos hospitalarios
 
 Bot de Telegram → API (FastAPI) → MongoDB, con los egresos hospitalarios de la Secretaría de Salud (DGIS), año 2024.
 Los conteos de 1 a 4 se muestran como «menos de 5». El bot informa egresos de personas **residentes**.
